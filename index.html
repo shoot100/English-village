@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영어 마을</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&family=Nunito:wght@600;800&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 따뜻하고 경쾌한 동네 카페, 실수해도 괜찮은 분위기
+   IDEA: 카페 카운터와 주문 티켓 — 손님이 와서 말을 걸고, 나는 티켓에 대답을 찍는다
+   PICTURE: 카운터 너머의 손님 캐릭터와 말풍선, 줄어드는 타이머가 화면 중심
+   COLOUR and TYPE: 에스프레소 갈색 바탕, 우유빛 티켓, 주황 강조 / Jua 제목, Nunito 영어, Noto Sans KR 본문
+   LAYOUT: 한 열 — 상단 진행 표시, 장면, 보기 버튼, 피드백; 휴대폰 우선 */
+:root{color-scheme:light dark;--bg:light-dark(#f4e9dc,#1d130e);--wall:light-dark(#e7d3bd,#2b1c14);--counter:light-dark(#6b3f26,#4a2b1b);--counter2:light-dark(#8a5434,#5e3825);--paper:light-dark(#fffaf3,#2e2119);--ink:light-dark(#2b1b14,#f6ece2);--soft:light-dark(#7a6253,#c7b2a2);--accent:#ff7a1a;--ok:light-dark(#1f8a5b,#4fd197);--bad:light-dark(#d13b2a,#ff7f6e);--line:light-dark(#e3d2c1,#4a3628)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.en{font-family:Nunito,"Noto Sans KR",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:720px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font:400 clamp(26px,5vw,36px)/1.05 Jua,sans-serif;margin:0}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
+.pill b{font-family:Nunito,sans-serif}
+</style>
+<div class="wrap">
+<header>
+  <h1>영어 마을 <span id="placeName">· 카페</span></h1>
+
+</header>
+
+<style>
+.scene{position:relative;border-radius:22px;overflow:hidden;background:#3a2a1f;container-type:inline-size}
+.photo{position:relative;aspect-ratio:1672/941}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.bub{position:absolute;background:#fffaf3;color:#2b1b14;border-radius:clamp(10px,2cqw,18px);padding:clamp(6px,1.4cqw,14px) clamp(8px,1.8cqw,18px);box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:36%;transition:opacity .25s,transform .25s}
+.bub .who{display:block;font:700 clamp(10px,1.5cqw,13px)/1.2 "Noto Sans KR",sans-serif;color:#9a7a63;margin-bottom:2px}
+.bub .txt{font:800 clamp(13px,2.5cqw,22px)/1.28 Nunito,"Noto Sans KR",sans-serif;margin:0}
+.bub::after{content:"";position:absolute;top:clamp(12px,3cqw,26px);border:clamp(7px,1.4cqw,12px) solid transparent}
+.bub.tr::after{right:clamp(-12px,-1.4cqw,-7px);border-left-color:#fffaf3;border-right:0}
+.bub.tl::after{left:clamp(-12px,-1.4cqw,-7px);border-right-color:#fffaf3;border-left:0}
+[data-place=cafe] .bub.c{right:31%;top:5%}
+[data-place=cafe] .bub.b{left:33%;top:33%}
+[data-place=street] .bub.c{left:31%;top:5%}
+[data-place=street] .bub.b{right:36%;top:36%}
+[data-place=bus] .bub.c{left:26%;top:8%}
+[data-place=bus] .bub.b{right:35%;top:34%}
+:is([data-place=restaurant],[data-place=hotel],[data-place=pharmacy],[data-place=office],[data-place=airport],[data-place=police],[data-place=clothes],[data-place=mart],[data-place=taxi]) .bub.c{left:27%;top:6%}
+:is([data-place=restaurant],[data-place=hotel],[data-place=pharmacy],[data-place=office],[data-place=airport],[data-place=police],[data-place=clothes],[data-place=mart],[data-place=taxi]) .bub.b{right:32%;top:34%}
+[data-place=taxi] .bub.c{left:29%}
+.bub.b.ok{box-shadow:0 0 0 3px #4fd197,0 4px 14px rgba(0,0,0,.25)}
+.bub.b.no{box-shadow:0 0 0 3px #ff7f6e,0 4px 14px rgba(0,0,0,.25)}
+.bub.hide{opacity:0;transform:translateY(6px)}
+.bub.pop{animation:pop .3s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.dots{letter-spacing:3px;color:#9a7a63}
+.listen{border:0;background:none;color:#d4630d;font-weight:700;font-size:clamp(11px,1.6cqw,14px);padding:2px 0 0;min-height:30px}
+.tbar{position:relative;height:30px;background:#3a2a1f;padding:10px 14px}
+.timer{height:10px;border-radius:5px;background:rgba(255,255,255,.18);overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--accent);transform-origin:left;border-radius:5px}
+.timer.low i{background:var(--bad)}
+@container (max-width:560px){.bub{max-width:40%;padding:5px 8px}
+ [data-place=cafe] .bub.c{right:30%;top:3%}[data-place=cafe] .bub.b{left:41%;top:auto;bottom:4%}[data-place=cafe] .bub.b::after{top:auto;bottom:12px}
+ [data-place=street] .bub.c{left:30%;top:2%}[data-place=street] .bub.b{right:22%;top:47%}[data-place=street] .hud{left:2%;bottom:3%}
+ [data-place=bus] .bub.c{left:25%;top:2%}[data-place=bus] .bub.b{right:31%;top:40%}[data-place=bus] .hud{left:2%;bottom:3%}
+ :is([data-place=restaurant],[data-place=hotel],[data-place=pharmacy],[data-place=office],[data-place=airport],[data-place=police],[data-place=clothes],[data-place=mart],[data-place=taxi]) .bub.c{left:26%;top:2%}:is([data-place=restaurant],[data-place=hotel],[data-place=pharmacy],[data-place=office],[data-place=airport],[data-place=police],[data-place=clothes],[data-place=mart],[data-place=taxi]) .bub.b{right:27%;top:auto;bottom:3%}:is([data-place=restaurant],[data-place=hotel],[data-place=pharmacy],[data-place=office],[data-place=airport],[data-place=police],[data-place=clothes],[data-place=mart],[data-place=taxi]) .bub.b::after{top:auto;bottom:12px}
+ .hud{flex-direction:column;align-items:flex-start}}
+.hud{position:absolute;left:2.5%;bottom:5%;display:flex;align-items:flex-end;gap:clamp(6px,1.2cqw,12px)}
+.led{background:rgba(8,12,10,.86);border:2px solid #2a3a32;border-radius:clamp(6px,1.2cqw,12px);padding:clamp(4px,.8cqw,8px) clamp(8px,1.4cqw,14px);box-shadow:inset 0 0 12px rgba(0,0,0,.6),0 4px 12px rgba(0,0,0,.3);text-align:center}
+.led small{display:block;font:700 clamp(8px,1.1cqw,11px)/1 Orbitron,monospace;letter-spacing:.2em;color:#7d8f86}
+.led b{display:block;font:700 clamp(18px,3.6cqw,36px)/1.1 Orbitron,monospace;font-variant-numeric:tabular-nums}
+.led b.g{color:#4dff88;text-shadow:0 0 8px rgba(60,255,130,.75)}
+.led b.r{color:#ff4d4d;text-shadow:0 0 8px rgba(255,60,60,.75);border-top:1px solid #2a3a32;margin-top:2px;padding-top:2px}
+.led.bump b.g{animation:bump .35s ease-out}
+.kosub{font:500 clamp(11px,1.8cqw,16px)/1.35 'Noto Sans KR',sans-serif;color:#8a5f42;margin:4px 0 0}
+.kosub[hidden]{display:none}
+.perf.good{color:#4dff88;text-shadow:0 0 10px rgba(60,255,130,.9)}
+.perf.try{color:#ff4d4d;text-shadow:0 0 10px rgba(255,60,60,.9)}
+.perf{font:700 clamp(16px,3.2cqw,32px)/1 Orbitron,monospace;color:#ffe14d;text-shadow:0 0 10px rgba(255,220,60,.9);white-space:nowrap;text-align:center;padding:clamp(8px,2cqw,20px) 2px;letter-spacing:.06em}
+.perf .pw{display:block;animation:blink 1s steps(2) infinite}
+.perf .ps{display:block;font:700 clamp(9px,1.4cqw,14px)/1 Orbitron,monospace;letter-spacing:.12em;margin-top:clamp(4px,.8cqw,8px);opacity:.9}
+.perf.sub{padding-block:clamp(5px,1.2cqw,12px)}
+@keyframes blink{50%{opacity:.35}}
+.ledbtn{display:inline-flex;align-items:center;gap:clamp(4px,.8cqw,8px);font:700 clamp(11px,1.8cqw,17px)/1 Orbitron,monospace;color:#4dff88;text-shadow:0 0 6px rgba(60,255,130,.7);letter-spacing:.08em;min-height:clamp(32px,6cqw,48px);cursor:pointer}
+.ledbtn[hidden]{display:none}
+.ledbtn:hover{border-color:#4dff88}
+.ledbtn .tri{width:0;height:0;border-left:clamp(7px,1.3cqw,12px) solid #4dff88;border-top:clamp(5px,.9cqw,8px) solid transparent;border-bottom:clamp(5px,.9cqw,8px) solid transparent;filter:drop-shadow(0 0 4px rgba(60,255,130,.8))}
+@keyframes bump{50%{transform:scale(1.18);color:#fff3c4}}
+.plus{position:absolute;left:4px;bottom:105%;font:700 clamp(16px,3cqw,28px)/1 Orbitron,monospace;color:#7dffb5;text-shadow:0 0 8px rgba(80,255,160,.8);animation:rise 1s ease-out forwards;pointer-events:none}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}20%{opacity:1}to{opacity:0;transform:translateY(-30px)}}
+.sum{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#3a2a1f;color:#f6ece2;padding:0 16px 12px;font-size:15px}
+.sum b{font-family:Nunito,sans-serif;font-size:17px}
+.sum .tot{color:#ffb347}
+</style>
+<section class="scene" id="scene" data-place="cafe" aria-live="polite">
+  <div class="photo">
+    <img id="photo" src="cafe.jpg" alt="카페 카운터에서 바리스타와 손님이 마주 보고 이야기하는 모습">
+    <div class="hud">
+      <div class="led" id="led"><div id="ledIn"><small>SCORE</small><b class="g" id="ledNum">000</b><b class="r" id="ledMax">120</b></div><div class="perf" id="ledPerf" hidden></div></div>
+      <button class="led ledbtn" id="listen" hidden aria-label="대화 다시 듣기"><span class="tri"></span>REPLAY</button>
+    </div>
+    <div class="bub c tr" id="bubC"><p class="txt en" id="line">Hi there!</p><p class="kosub" id="lineKo" hidden></p></div>
+    <div class="bub b tl" id="bubB"><p class="txt en" id="myLine">Welcome! What can I get you?</p><p class="kosub" id="myKo" hidden></p></div>
+  </div>
+  <div class="tbar"><div class="timer" id="timer"><i id="bar"></i></div></div>
+
+</section>
+
+<style>
+.panel{margin-top:16px}
+.choices{display:grid;gap:10px}
+.ch{display:flex;gap:12px;align-items:center;text-align:start;width:100%;min-height:56px;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:var(--paper);font:700 17px/1.35 Nunito,"Noto Sans KR",sans-serif;transition:transform .1s,border-color .15s}
+.ch:hover:not(:disabled){border-color:var(--accent)}
+.ch:active:not(:disabled){transform:scale(.99)}
+.ch .k{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--wall);font-size:14px}
+.ch.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--paper))}
+.ch.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--paper))}
+.ch:disabled{cursor:default}
+.fb{margin-top:14px;background:var(--paper);border-radius:16px;padding:14px 16px;border-left:6px solid var(--ok)}
+.fb.bad{border-left-color:var(--bad)}
+.fb h3{margin:0 0 6px;font:400 22px/1.2 Jua,sans-serif}
+.fb .ans{font:800 18px/1.35 Nunito,sans-serif;margin:0}
+.fb .ko{margin:2px 0 0;color:var(--soft)}
+.big{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border:0;border-radius:14px;background:var(--accent);color:#2b1404;font:400 20px/1 Jua,sans-serif;margin-top:14px}
+.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.small{font-size:14px;color:var(--soft)}
+label.tg{display:inline-flex;align-items:center;gap:8px;font-size:15px;min-height:44px}
+label.tg input{width:20px;height:20px;accent-color:var(--accent)}
+.sel{min-height:44px;max-width:100%;flex:1 1 220px;font:16px "Noto Sans KR",sans-serif;padding:0 10px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink)}
+.tbtn{min-height:44px;padding:0 16px;border-radius:12px;font-weight:700}
+.pick{font:400 24px/1.2 Jua,sans-serif;margin:0 0 10px}
+.places{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.place{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;min-height:72px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--paper);position:relative}
+.place:hover{border-color:var(--accent);transform:translateY(-1px)}
+.place .no{position:absolute;right:10px;top:10px;font:700 12px/1 Nunito,sans-serif;color:var(--soft)}
+.place b{font:400 21px/1.15 Jua,sans-serif}
+.place .enn{font:800 14px/1.2 Nunito,sans-serif;color:var(--accent)}
+.place small{color:var(--soft);font-size:13px;margin-top:4px}
+.place small.best{color:var(--ok);font-weight:700}
+</style>
+<section class="panel" id="panel">
+  <div id="startBox">
+    <h2 class="pick">장소를 골라 시작하세요</h2>
+    <div class="places" id="places"></div>
+    <p style="margin:14px 0 0">장소마다 외국인 한 사람과 <b>12번</b> 말을 주고받습니다. 상대가 말하면 내가 할 <b>알맞은 대답</b>을 3개 중에서 8초 안에 고르세요. 맞힐 때마다 10점이 올라가요. 키보드로는 1, 2, 3을 누르면 됩니다.</p>
+    <label class="tg"><input type="checkbox" id="voice" checked> 영어 음성 듣기</label>
+    <div class="row" style="align-items:center;gap:8px">
+      <label for="voiceSel" style="font-size:15px;width:6.5em">남자 목소리</label>
+      <select id="voiceSel" class="sel"></select>
+    </div>
+    <div class="row" style="align-items:center;gap:8px;margin-top:8px">
+      <label for="voiceSelB" style="font-size:15px;width:6.5em">여자 목소리</label>
+      <select id="voiceSelB" class="sel"></select>
+      <button class="ghost tbtn" id="testVoice">들어 보기</button>
+    </div>
+    <p class="small" style="margin:4px 0 0">목소리는 쓰시는 기기에 깔린 음성 중에서 고릅니다. 가장 자연스러운 것을 먼저 골라 두었지만, 마음에 안 들면 바꿔 보세요.</p>
+  </div>
+  <div class="choices" id="choices"></div>
+  <div id="fbBox"></div>
+</section>
+
+<style>
+.end h2{font:400 clamp(28px,5vw,40px)/1.1 Jua,sans-serif;margin:18px 0 4px}
+.end .score{font:800 clamp(40px,9vw,64px)/1 Nunito,sans-serif;color:var(--accent)}
+.miss{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.miss li{background:var(--paper);border-radius:12px;padding:10px 14px}
+.miss .q{color:var(--soft);font-size:14px}
+</style>
+<section class="end" id="end" hidden></section>
+<p class="small" style="margin-top:28px">① 고르기 단계 · 장소마다 대화 12개 · 대사는 '영어 게임 핵심 표현집' 시트의 장면 표에서 가져왔어요.</p>
+</div>
+
+<script>
+{
+const jo=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b)};
+const rows=r=>r.map(([q,a,ko,w1,w2,qko],i)=>({i,q,qko,a:a.replace(/\s*\/\s*/g,' '),ko,w:[w1,w2]}));
+/* 장소: other=상대(c), me=나(b)의 성별, 그림과 말풍선 방향 */
+const SCENES={
+ cafe:{name:'카페',en:'Café',desc:'바리스타가 되어 외국인 손님의 주문 받기',img:'cafe.jpg',alt:'카페 카운터에서 바리스타와 손님이 마주 보고 이야기하는 모습',
+  other:'m',me:'f',tails:['tr','tl'],who:'손님',intro:['Hi there!','Welcome! What can I get you?'],
+  done:['Best barista in town!','Great job today!','Thanks! See you tomorrow!'],myDone:'Thank you! Have a good one!',endTitle:'주문 응대 끝!',bestKey:'cafe-best10',
+  data:rows([
+["Hi, can I get an iced Americano?","Sure. / What size / would you like?","네. 사이즈는 어떻게 드릴까요?","Me neither. Have a good one!","It's down the hall on your left.","안녕하세요, 아이스 아메리카노 한 잔 주시겠어요?"],
+["Medium, please.","For here / or / to go?","드시고 가세요, 가져가세요?","That's too bad.","Yes, we have Wi-Fi.","미디엄으로 주세요."],
+["To go, please.","Got it. / Anything else?","알겠습니다. 더 필요하신 건요?","Take care. See you next week.","I'm not sure. Let me think.","가져갈게요."],
+["Do you have oat milk?","Yes, we do. / It's 500 won / extra.","네, 있어요. 500원 추가돼요.","No way! That's great!","Here you go. Enjoy!","귀리 우유 있어요?"],
+["Then can I get an oat milk latte, too?","Sure. / Hot / or iced?","그럼요. 따뜻한 걸로요, 아이스로요?","Medium, please.","The password is on your receipt.","그럼 귀리 우유 라테도 한 잔 주시겠어요?"],
+["Hot, please. And less ice for the Americano.","No problem. / Less ice / for the Americano.","네, 아메리카노는 얼음 적게요.","Me too. I love ice.","Sorry, we're closed today.","따뜻한 걸로요. 그리고 아메리카노는 얼음 적게요."],
+["How much is it all together?","That'll be / 10,500 won.","전부 10,500원입니다.","It takes about ten minutes.","It's 500 meters from here.","전부 얼마예요?"],
+["Can I pay by card?","Sure. / Just tap your card / here.","그럼요. 여기에 카드를 대 주세요.","I don't think so. It's too hot.","No, it's down the hall.","카드로 계산해도 되나요?"],
+["Do you have Wi-Fi?","Yes. / The password / is on your receipt.","네. 비밀번호는 영수증에 있어요.","Yes. It's 500 won extra.","Sure. For here or to go?","와이파이 있어요?"],
+["Where's the restroom?","It's down the hall / on your left.","복도 따라가시면 왼쪽에 있어요.","That'll be 10,500 won.","It's on your receipt.","화장실이 어디예요?"],
+["Thanks!","Here you go. / Enjoy!","여기 있습니다. 맛있게 드세요!","Sorry about that.","Me neither.","고마워요!"],
+["Have a good one!","You too. / See you again!","손님도요. 또 오세요!","Got it. Anything else?","No, thank you.","좋은 하루 보내세요!"]
+])},
+ street:{name:'길거리',en:'Street',desc:'지하철역 앞에서 길 잃은 관광객 도와주기',img:'street.jpg',alt:'지하철역 3번 출구 앞에서 배낭 멘 관광객이 한국 남자에게 길을 묻는 모습',
+  other:'f',me:'m',tails:['tl','tr'],who:'관광객',intro:['Excuse me!','Yes? Can I help you?'],
+  done:['You are the best guide in Seoul!','Thanks a lot! That really helped.','Thanks anyway! I\'ll ask someone else.'],myDone:'Enjoy your trip!',endTitle:'길 안내 끝!',bestKey:'street-best10',
+  data:rows([
+["Excuse me, do you speak English?","Yes, a little. / How can I / help you?","네, 조금요. 어떻게 도와드릴까요?","No worries. Have a good one.","That'll be 10,500 won.","실례합니다, 영어 하세요?"],
+["I'm looking for Gyeongbokgung Palace.","Sure. / Are you going / by subway?","그럼요. 지하철로 가실 건가요?","Me too. I love palaces.","Sorry, we're closed today.","경복궁을 찾고 있어요."],
+["Yes. Which line should I take?","Take / the orange line, / Line 3.","주황색 노선, 3호선을 타세요.","Take your time.","It's on your receipt.","네. 몇 호선을 타야 하나요?"],
+["Is this station on Line 3?","No. / You need to transfer / at Jongno 3-ga.","아니요. 종로3가에서 갈아타셔야 해요.","Yes. It's 500 won extra.","I'm into hiking these days.","이 역이 3호선인가요?"],
+["Sorry, could you say that again?","Sure. / Transfer / at Jongno 3-ga.","그럼요. 종로3가에서 갈아타세요.","Never mind.","Fair enough.","죄송한데, 다시 한번 말해 주시겠어요?"],
+["How long does it take to get there?","About / 20 minutes / by subway.","지하철로 20분쯤 걸려요.","It's 500 meters from here.","I'm going to take a walk.","거기까지 얼마나 걸려요?"],
+["Which exit should I use?","Use / Exit 5 / at Gyeongbokgung Station.","경복궁역 5번 출구로 나가세요.","Go ahead.","It's time to go home.","몇 번 출구로 나가야 해요?"],
+["Where can I buy a T-money card?","At / any convenience store / or the ticket machine.","편의점이나 역 매표기에서 살 수 있어요.","Here you go. Enjoy!","Sure. Hot or iced?","티머니 카드는 어디서 살 수 있어요?"],
+["Is there a convenience store around here?","Yes. / There's one / right across the street.","네. 바로 길 건너편에 하나 있어요.","I don't think so. It's too hot.","Have you ever tried Korean food?","이 근처에 편의점 있어요?"],
+["Thank you so much for your help!","No problem. / Enjoy / your trip!","별말씀을요. 즐거운 여행 되세요!","Sorry for being late.","My bad.","도와주셔서 정말 고마워요!"],
+["Oh, by the way, is the palace open today?","I think so. / It's closed / on Tuesdays.","그럴 거예요. 화요일에 쉬거든요.","Medium, please.","No way! I won the lottery!","아, 그런데 오늘 궁이 문을 여나요?"],
+["Great! Have a nice day!","You too. / Take care!","당신도요. 조심히 가세요!","Got it. Anything else?","I'm not sure. Let me think.","좋아요! 좋은 하루 보내세요!"]
+])},
+ bus:{name:'버스터미널',en:'Bus Terminal',desc:'해외 버스터미널에서 보스턴행 표 사기',img:'bus.jpg',alt:'버스터미널 매표 창구에서 직원과 여행 가방을 든 남자가 이야기하는 모습',
+  other:'m',me:'m2',tails:['tl','tr'],who:'직원',intro:['Next, please!','Hi there!'],
+  done:['You know exactly what you need. Great job!','Here you go. Have a safe trip!','Take your time. Have a safe trip!'],myDone:'Thanks for your help!',endTitle:'표 사기 끝!',bestKey:'bus-best10',
+  data:rows([
+["Hi there. How can I help you?","Hi. / Can I get a ticket / to Boston?","안녕하세요. 보스턴행 표 한 장 주시겠어요?","Me too. Nice to meet you.","It's down the hall on your left.","안녕하세요. 무엇을 도와드릴까요?"],
+["Sure. One-way or round-trip?","Round-trip, / please.","왕복으로 주세요.","For here, please.","Yes, a little.","네. 편도요, 왕복이요?"],
+["When would you like to leave?","Today, / if possible. / What time is the next bus?","가능하면 오늘이요. 다음 버스는 몇 시예요?","Last year, I think.","I'm good, thanks.","언제 출발하실 건가요?"],
+["The next one leaves at 2:30.","Great. / I'll take / that one.","좋아요. 그걸로 할게요.","No way! I won the lottery!","Sorry, we're closed today.","다음 버스는 2시 30분에 출발해요."],
+["And when are you coming back?","This Friday, / in the afternoon.","이번 금요일 오후요.","By subway, please.","It's on your left.","돌아오시는 건 언제예요?"],
+["Okay. That'll be 58 dollars.","Can I / pay / by card?","카드로 계산해도 되나요?","Medium, please.","That's too bad.","네. 58달러입니다."],
+["Of course. Here's your ticket.","Thanks. / Which gate / does it leave from?","고마워요. 몇 번 승강장에서 출발하나요?","You too. Take care!","Is it okay if I open the window?","물론이죠. 여기 표 있습니다."],
+["It leaves from Gate 7.","Gate 7. / Got it.","7번 승강장이요. 알겠어요.","I've never been to London.","Sounds good. See you at six.","7번 승강장에서 출발해요."],
+["Do you have any luggage to check?","Just / this one / suitcase.","이 여행 가방 하나만요.","Yes, we do. It's 500 won extra.","No, thanks. I'm full.","맡기실 짐 있으세요?"],
+["You can put it under the bus.","Okay. / How long / does it take to get there?","알겠어요. 도착까지 얼마나 걸려요?","Why don't we grab a coffee?","Sorry for being late.","버스 아래 짐칸에 넣으시면 돼요."],
+["About four and a half hours.","Is there / Wi-Fi / on the bus?","버스에 와이파이 있어요?","That's great! I got the job!","Here you go. Enjoy!","4시간 반쯤 걸려요."],
+["Yes, there is. Have a safe trip!","Thank you. / Have a good one!","고마워요. 좋은 하루 보내세요!","Got it. Anything else?","No problem. Enjoy your trip!","네, 있어요. 안전한 여행 되세요!"]
+])},
+ restaurant:{name:'식당',en:'Restaurant',desc:'레스토랑에서 주문하고 계산하기',img:'restaurant.jpg',alt:'식당에서 종업원이 메모장을 들고 메뉴를 든 남자의 주문을 받는 모습',
+  other:'f',me:'m',tails:['tl','tr'],who:'종업원',intro:['Hi! Here\'s the menu.','Thank you!'],
+  done:['Thanks! You ordered like a local!','Thanks for coming! Enjoy the rest of your day!','Thanks for coming! See you next time.'],myDone:'Thank you! It was delicious!',endTitle:'식사 끝!',bestKey:'restaurant-best10',
+  data:rows([
+[
+"Hi! Are you ready to order?",
+"Yes. / I'd like / the cheeseburger, please.",
+"네. 치즈버거로 할게요.",
+"Sure. What size would you like?",
+"It's down the hall on your left.",
+"안녕하세요! 주문하시겠어요?"
+],
+[
+"Great choice. How would you like it cooked?",
+"Medium, / please.",
+"미디엄으로 해 주세요.",
+"By card, please.",
+"Round-trip, please.",
+"좋은 선택이에요. 굽기는 어떻게 해 드릴까요?"
+],
+[
+"Would you like fries or a salad with that?",
+"A salad, / please.",
+"샐러드로 주세요.",
+"Yes, a little.",
+"Gate 7. Got it.",
+"감자튀김이나 샐러드 중에 뭘로 드릴까요?"
+],
+[
+"And what would you like to drink?",
+"Just / water, / please.",
+"그냥 물 주세요.",
+"I'm into hiking these days.",
+"About 20 minutes by subway.",
+"음료는 뭘로 드릴까요?"
+],
+[
+"Do you have any allergies?",
+"No, / I don't. / Thanks for asking.",
+"아니요, 없어요. 물어봐 주셔서 고마워요.",
+"Yes, we do. It's 500 won extra.",
+"Take the orange line, Line 3.",
+"알레르기 있으세요?"
+],
+[
+"Okay. It'll be about 15 minutes.",
+"No problem. / I'm not / in a hurry.",
+"괜찮아요. 급하지 않아요.",
+"That'll be 10,500 won.",
+"Is this the right bus for Boston?",
+"네. 15분쯤 걸릴 거예요."
+],
+[
+"Here's your burger. Enjoy!",
+"Thank you. / It looks / great!",
+"고마워요. 맛있어 보이네요!",
+"My bad. Never mind.",
+"Take care. See you next week.",
+"버거 나왔습니다. 맛있게 드세요!"
+],
+[
+"How is everything?",
+"It's / really good, / thanks.",
+"정말 맛있어요, 고마워요.",
+"Everything is 58 dollars.",
+"I have a reservation under Kim.",
+"음식은 괜찮으세요?"
+],
+[
+"Can I get you anything else?",
+"Could I / get a box / for this?",
+"이거 포장할 상자 좀 주시겠어요?",
+"Yes. I'd like a ticket to Boston.",
+"No way! That's great!",
+"더 필요하신 거 있으세요?"
+],
+[
+"Sure. Here you go.",
+"Thanks. / Can I get / the check, please?",
+"고마워요. 계산서 좀 주시겠어요?",
+"You too. See you again!",
+"Is there a pharmacy around here?",
+"네. 여기 있습니다."
+],
+[
+"Here's your check.",
+"Is the tip / included?",
+"팁이 포함돼 있나요?",
+"Medium, please.",
+"It's closed on Tuesdays.",
+"계산서 여기 있습니다."
+],
+[
+"No, it's not. You can add it on the card machine.",
+"Okay. / Thanks / for everything!",
+"알겠어요. 여러모로 고마웠어요!",
+"Got it. Anything else?",
+"Welcome! What can I get you?",
+"아니요, 포함 안 돼 있어요. 카드 단말기에서 추가하시면 돼요."
+]
+])},
+ hotel:{name:'호텔',en:'Hotel',desc:'호텔 프런트에서 체크인하기',img:'hotel.jpg',alt:'호텔 프런트에서 직원과 여행 가방을 든 남자가 이야기하는 모습',
+  other:'f',me:'m',tails:['tl','tr'],who:'직원',intro:['Good evening!','Hi there!'],
+  done:['Perfect check-in! Enjoy your stay!','You\'re all set. Enjoy your stay!','No worries. Enjoy your stay!'],myDone:'Thank you!',endTitle:'체크인 끝!',bestKey:'hotel-best10',
+  data:rows([
+[
+"Good evening. Welcome to the Harbor Hotel.",
+"Hi. / I have a reservation / under Kim.",
+"안녕하세요. 김으로 예약했어요.",
+"Hi. Can I get a ticket to Boston?",
+"I'm not sure. Let me think.",
+"안녕하세요. 하버 호텔에 오신 걸 환영합니다."
+],
+[
+"Let me check. Can I see your passport, please?",
+"Sure. / Here you go.",
+"그럼요. 여기 있어요.",
+"No, I don't. Thanks for asking.",
+"Medium, please.",
+"확인해 볼게요. 여권 좀 보여 주시겠어요?"
+],
+[
+"Thank you. You're staying for three nights, right?",
+"That's right. / Three nights.",
+"맞아요. 3박이요.",
+"About four and a half hours.",
+"Gate 7. Got it.",
+"감사합니다. 3박 묵으시는 거 맞죠?"
+],
+[
+"Would you like a room with a city view?",
+"Yes, / if it's / not too expensive.",
+"네, 너무 비싸지 않으면요.",
+"Just water, please.",
+"Use Exit 5 at Gyeongbokgung Station.",
+"시내 전망 객실로 드릴까요?"
+],
+[
+"It's 20 dollars extra per night.",
+"Hmm, / I'll keep / the regular room.",
+"음, 그냥 일반 객실로 할게요.",
+"That's great! I got the job!",
+"Yes, we do. It's 500 won extra.",
+"1박에 20달러 추가돼요."
+],
+[
+"No problem. Here's your key card. Room 1205.",
+"Thanks. / What time / is breakfast?",
+"고마워요. 아침 식사는 몇 시예요?",
+"Sorry for being late.",
+"Here's your check.",
+"네. 여기 카드 키예요. 1205호입니다."
+],
+[
+"Breakfast is from 7 to 10 on the second floor.",
+"Great. / Is there Wi-Fi / in the room?",
+"좋아요. 방에 와이파이 있어요?",
+"Hot or iced?",
+"Round-trip, please.",
+"아침 식사는 2층에서 7시부터 10시까지예요."
+],
+[
+"Yes. The password is on your key card holder.",
+"Got it. / What time / is check-out?",
+"알겠어요. 체크아웃은 몇 시예요?",
+"I'd like the cheeseburger, please.",
+"No way! I won the lottery!",
+"네. 비밀번호는 카드 키 봉투에 있어요."
+],
+[
+"Check-out is at 11 a.m.",
+"Could I / leave my bags here / after check-out?",
+"체크아웃 후에 짐을 여기 맡겨도 될까요?",
+"It's down the hall on your left.",
+"Me neither.",
+"체크아웃은 오전 11시예요."
+],
+[
+"Of course. Just come to the front desk.",
+"Thank you. / One more thing. / Could I get an extra towel?",
+"고마워요. 하나 더요. 수건 하나 더 받을 수 있을까요?",
+"That's too bad.",
+"Just this one suitcase.",
+"물론이죠. 프런트로 오시면 돼요."
+],
+[
+"Sure. I'll send one up to your room.",
+"That's / very kind / of you.",
+"정말 친절하시네요.",
+"I'm good, thanks. I'm full.",
+"Use Exit 5.",
+"네. 방으로 하나 올려 드릴게요."
+],
+[
+"Enjoy your stay!",
+"Thanks. / Have a good night!",
+"고마워요. 좋은 밤 되세요!",
+"Thanks for coming!",
+"Got it. Anything else?",
+"즐거운 시간 보내세요!"
+]
+])},
+ pharmacy:{name:'약국',en:'Pharmacy',desc:'약국에서 증상 말하고 약 사기',img:'pharmacy.jpg',alt:'약국 카운터에서 약사에게 남자가 목을 짚으며 증상을 설명하는 모습',
+  other:'m',me:'m2',tails:['tl','tr'],who:'약사',intro:['Next, please.','Hi there.'],
+  done:['You explained it perfectly. Feel better!','Feel better soon!','Take care and feel better!'],myDone:'Thanks for your help!',endTitle:'약 사기 끝!',bestKey:'pharmacy-best10',
+  data:rows([
+[
+"Hi. What can I do for you?",
+"Hi. / I have / a sore throat.",
+"안녕하세요. 목이 아파요.",
+"Hi. I'd like the cheeseburger.",
+"I have a reservation under Kim.",
+"안녕하세요. 무엇을 도와드릴까요?"
+],
+[
+"I'm sorry to hear that. How long have you had it?",
+"Since / yesterday / morning.",
+"어제 아침부터요.",
+"About four and a half hours.",
+"For here, please.",
+"저런. 언제부터 그러셨어요?"
+],
+[
+"Do you have a fever?",
+"No, / I don't / think so.",
+"아니요, 없는 것 같아요.",
+"Yes, we do. It's 500 won extra.",
+"Take the orange line, Line 3.",
+"열은 있으세요?"
+],
+[
+"Any coughing?",
+"Yes, / a little, / especially at night.",
+"네, 조금요. 특히 밤에요.",
+"Round-trip, please.",
+"Just water, please.",
+"기침도 하세요?"
+],
+[
+"Are you taking any other medicine?",
+"No, / I'm not.",
+"아니요, 안 먹어요.",
+"Can I pay by card?",
+"No, thanks. I'm full.",
+"다른 약 드시는 거 있으세요?"
+],
+[
+"Okay. These lozenges will help your throat.",
+"How often / should I / take them?",
+"얼마나 자주 먹어야 하나요?",
+"That's very kind. Room 1205.",
+"Fair enough. See you at six.",
+"네. 이 목캔디가 목에 도움이 될 거예요."
+],
+[
+"Take one every few hours as needed. Please read the label.",
+"Okay. / I'll read / the label.",
+"알겠어요. 설명서를 읽어 볼게요.",
+"Every Tuesday, I think.",
+"Gate 7. Got it.",
+"필요할 때 몇 시간마다 하나씩 드세요. 설명서를 꼭 읽어 보세요."
+],
+[
+"And drink plenty of warm water.",
+"Okay. / Should I / see a doctor?",
+"알겠어요. 병원에 가 봐야 할까요?",
+"Just this one suitcase.",
+"I'd like a table for two.",
+"그리고 따뜻한 물을 많이 드세요."
+],
+[
+"If it's not better in three days, you should see a doctor.",
+"I see. / Thank you / for the advice.",
+"그렇군요. 조언 고마워요.",
+"Sounds good. Medium, please.",
+"Is the tip included?",
+"사흘이 지나도 안 나으면 병원에 가 보세요."
+],
+[
+"That'll be 8 dollars and 50 cents.",
+"Here's / ten dollars.",
+"여기 10달러요.",
+"It's on your receipt.",
+"Three nights, please.",
+"8달러 50센트입니다."
+],
+[
+"Here's your change. Feel better soon!",
+"Thanks. / I hope so, / too.",
+"고마워요. 저도 그러길 바라요.",
+"You too. Enjoy your stay!",
+"That's too bad.",
+"거스름돈 여기 있어요. 빨리 나으세요!"
+],
+[
+"Take care!",
+"You too. / Have a nice day!",
+"선생님도요. 좋은 하루 보내세요!",
+"Got it. Anything else?",
+"Hi. What can I do for you?",
+"몸조심하세요!"
+]
+])},
+ office:{name:'오피스',en:'Office',desc:'외국인 동료와 주말 이야기, 회의, 점심 약속',img:'office.jpg',alt:'사무실에서 커피잔을 든 동료와 노트북을 든 남자가 웃으며 이야기하는 모습',
+  other:'f',me:'m',tails:['tl','tr'],who:'동료',intro:['Good morning!','Hi!'],
+  done:['You\'re a great teammate!','Nice talking with you!','No worries. See you at the meeting!'],myDone:'See you later!',endTitle:'사무실 대화 끝!',bestKey:'office-best10',
+  data:rows([
+[
+"Good morning! How was your weekend?",
+"Pretty good, / thanks. / How about you?",
+"꽤 좋았어요, 고마워요. 당신은요?",
+"Medium, please.",
+"I have a sore throat.",
+"좋은 아침이에요! 주말 어땠어요?"
+],
+[
+"Not bad. I went hiking with my family.",
+"Oh, nice! / Where did / you go?",
+"오, 좋네요! 어디로 가셨어요?",
+"That's too bad. Feel better soon!",
+"Round-trip, please.",
+"나쁘지 않았어요. 가족이랑 등산 갔었어요."
+],
+[
+"Bukhansan. The view was amazing.",
+"I've heard / it's beautiful. / I should go sometime.",
+"아름답다고 들었어요. 언젠가 가 봐야겠네요.",
+"Is the tip included?",
+"Gate 7. Got it.",
+"북한산이요. 경치가 정말 멋졌어요."
+],
+[
+"You should! By the way, are you ready for the meeting?",
+"Almost. / I just need to / check a few numbers.",
+"거의요. 숫자 몇 개만 확인하면 돼요.",
+"No, I don't. Thanks for asking.",
+"Just water, please.",
+"꼭 가 보세요! 그런데 회의 준비는 다 됐어요?"
+],
+[
+"What time does it start again?",
+"It starts / at 10, / in Room B.",
+"10시에 B 회의실에서 시작해요.",
+"It leaves from Gate 7.",
+"About four and a half hours.",
+"몇 시에 시작한다고 했죠?"
+],
+[
+"Thanks. Could you send me the report before then?",
+"Sure. / I'll send it / right away.",
+"그럼요. 바로 보내 드릴게요.",
+"Sure. Here's your change.",
+"No way! I won the lottery!",
+"고마워요. 그 전에 보고서 좀 보내 줄 수 있어요?"
+],
+[
+"Great. Do you have time for lunch today?",
+"Sorry, / I have plans today. / How about tomorrow?",
+"미안해요, 오늘은 약속이 있어요. 내일은 어때요?",
+"Yes, I have a reservation under Kim.",
+"Here you go. Enjoy!",
+"좋아요. 오늘 점심 같이 할 시간 있어요?"
+],
+[
+"Tomorrow works for me. Any ideas?",
+"How about / the new noodle place / across the street?",
+"길 건너편에 새로 생긴 국숫집 어때요?",
+"Use Exit 5 at the station.",
+"That's very kind of you.",
+"내일 좋아요. 생각해 둔 데 있어요?"
+],
+[
+"Sounds good. I love noodles.",
+"Me too. / Let's meet / at 12.",
+"저도요. 12시에 만나요.",
+"Me neither. I'm full.",
+"Since yesterday morning.",
+"좋아요. 저 국수 정말 좋아해요."
+],
+[
+"Oh, the printer isn't working again.",
+"Really? / Let me / take a look.",
+"정말요? 제가 한번 볼게요.",
+"Great choice. Medium, please.",
+"Thanks for coming!",
+"아, 프린터가 또 안 되네요."
+],
+[
+"Thanks! You're a lifesaver.",
+"No problem. / Anytime.",
+"별말씀을요. 언제든지요.",
+"Take care. Three nights, please.",
+"I'll keep the regular room.",
+"고마워요! 덕분에 살았어요."
+],
+[
+"See you at the meeting!",
+"See you / there!",
+"거기서 봐요!",
+"Enjoy your stay!",
+"Got it. Anything else?",
+"회의 때 봐요!"
+]
+])},
+ airport:{name:'공항',en:'Airport',desc:'공항에서 입국 심사 받기',img:'airport.jpg',alt:'공항 입국 심사대에서 심사관과 여권을 든 남자가 이야기하는 모습',
+  other:'m',me:'m2',tails:['tl','tr'],who:'심사관',intro:['Next, please.','Hello.'],
+  done:['Smooth entry! Welcome to the United States!','Welcome to the United States!','Take your time. Welcome!'],myDone:'Thank you!',endTitle:'입국 심사 끝!',bestKey:'airport-best10',
+  data:rows([
+[
+"Good afternoon. Passport, please.",
+"Good afternoon. / Here / you go.",
+"안녕하세요. 여기 있어요.",
+"I have a sore throat.",
+"Medium, please.",
+"안녕하세요. 여권 주세요."
+],
+[
+"What's the purpose of your visit?",
+"I'm here / for sightseeing.",
+"관광하러 왔어요.",
+"It leaves from Gate 7.",
+"Since yesterday morning.",
+"방문 목적이 뭐예요?"
+],
+[
+"How long will you be staying?",
+"For / ten days.",
+"열흘 동안이요.",
+"About four and a half hours.",
+"Just water, please.",
+"얼마나 머무를 예정이에요?"
+],
+[
+"Where will you be staying?",
+"At / the Harbor Hotel / in Boston.",
+"보스턴의 하버 호텔에서요.",
+"Bukhansan. The view was amazing.",
+"Round-trip, please.",
+"어디에서 머무르실 건가요?"
+],
+[
+"Is this your first time in the United States?",
+"No. / This is / my second time.",
+"아니요. 이번이 두 번째예요.",
+"Yes, a little.",
+"No problem. Anytime.",
+"미국은 처음이세요?"
+],
+[
+"Are you traveling alone?",
+"Yes, / I'm traveling / alone.",
+"네, 혼자 여행해요.",
+"No, it's not included.",
+"Sure. I'll send it right away.",
+"혼자 여행하세요?"
+],
+[
+"What do you do for a living?",
+"I work / in IT / in Seoul.",
+"서울에서 IT 일을 해요.",
+"I'm into hiking these days.",
+"Take the orange line, Line 3.",
+"무슨 일을 하세요?"
+],
+[
+"Do you have a return ticket?",
+"Yes. / Here's / my e-ticket.",
+"네. 여기 전자 항공권이요.",
+"Yes. I have a reservation under Kim.",
+"No, thanks. I'm full.",
+"돌아가는 표 있으세요?"
+],
+[
+"Are you bringing any food or plants?",
+"No, / I'm not.",
+"아니요, 없어요.",
+"Yes, a salad, please.",
+"Just this one suitcase.",
+"음식이나 식물 가져오신 거 있어요?"
+],
+[
+"Please put your fingers on the scanner.",
+"Like / this?",
+"이렇게요?",
+"Got it. Gate 7.",
+"Is the tip included?",
+"손가락을 스캐너 위에 올려 주세요."
+],
+[
+"Yes, that's fine. Now look at the camera.",
+"Sure. / No problem.",
+"네, 그럴게요.",
+"Here's ten dollars.",
+"It looks great!",
+"네, 됐어요. 이제 카메라를 봐 주세요."
+],
+[
+"All set. Welcome to the United States!",
+"Thank you. / Have a nice day!",
+"감사합니다. 좋은 하루 보내세요!",
+"You too. Enjoy your stay!",
+"Welcome! What can I get you?",
+"다 됐습니다. 미국에 오신 걸 환영합니다!"
+]
+])},
+ police:{name:'경찰관',en:'Police',desc:'경찰관에게 지갑 분실 알리기',img:'police.jpg',alt:'길에서 경찰관에게 남자가 빈 주머니를 보이며 지갑을 잃어버렸다고 설명하는 모습',
+  other:'f',me:'m',tails:['tl','tr'],who:'경찰관',intro:['Is everything okay?','Excuse me, officer.'],
+  done:['You explained everything clearly. Good luck!','I hope you find it soon!','Stay calm. I hope you find it!'],myDone:'Thank you, officer!',endTitle:'분실 신고 끝!',bestKey:'police-best10',
+  data:rows([
+[
+"Hi there. Is everything okay?",
+"Not really. / I think / I lost my wallet.",
+"별로요. 지갑을 잃어버린 것 같아요.",
+"Pretty good, thanks. How about you?",
+"Medium, please.",
+"안녕하세요. 괜찮으세요?"
+],
+[
+"I'm sorry to hear that. When did you last have it?",
+"About / an hour ago, / at a coffee shop.",
+"한 시간쯤 전에 커피숍에서요.",
+"For ten days.",
+"It starts at 10, in Room B.",
+"저런. 마지막으로 가지고 있던 게 언제예요?"
+],
+[
+"Do you remember the name of the coffee shop?",
+"No, / but it's / near the subway station.",
+"아니요, 그런데 지하철역 근처예요.",
+"Yes, a salad, please.",
+"It's closed on Tuesdays.",
+"커피숍 이름 기억나세요?"
+],
+[
+"Okay. What does your wallet look like?",
+"It's / a small brown / leather wallet.",
+"작은 갈색 가죽 지갑이에요.",
+"It looks great!",
+"I work in IT in Seoul.",
+"네. 지갑이 어떻게 생겼어요?"
+],
+[
+"What was inside it?",
+"Some cash, / my credit card, / and my ID.",
+"현금 조금, 신용카드, 그리고 신분증이요.",
+"Just water, please.",
+"Just this one suitcase.",
+"안에 뭐가 들어 있었어요?"
+],
+[
+"Was your passport in it?",
+"No. / My passport / is at the hotel.",
+"아니요. 여권은 호텔에 있어요.",
+"Yes. Here's my e-ticket.",
+"That's very kind of you.",
+"여권도 들어 있었어요?"
+],
+[
+"That's good. You should call your bank and cancel your card.",
+"Okay. / I'll do that / right away.",
+"알겠어요. 바로 그렇게 할게요.",
+"No problem. Anytime.",
+"Round-trip, please.",
+"다행이네요. 은행에 전화해서 카드를 정지하세요."
+],
+[
+"I'll write a report for you. What's your name?",
+"It's / Minsu Kim. / K-I-M.",
+"김민수예요. K-I-M이요.",
+"I have a reservation under Kim.",
+"Gate 7. Got it.",
+"신고서를 작성해 드릴게요. 성함이 어떻게 되세요?"
+],
+[
+"And a phone number where we can reach you?",
+"Sure. / It's / 555-0142.",
+"그럼요. 555-0142예요.",
+"That'll be 58 dollars.",
+"For here or to go?",
+"연락 가능한 전화번호도요?"
+],
+[
+"Here's your report number. Keep it safe.",
+"Thank you. / What should I do / next?",
+"고마워요. 다음엔 뭘 해야 하나요?",
+"Like this?",
+"Me too. I love noodles.",
+"여기 신고 번호예요. 잘 보관하세요."
+],
+[
+"Go back to the coffee shop and ask. Someone may have turned it in.",
+"Good idea. / I'll go / back now.",
+"좋은 생각이에요. 지금 다시 가 볼게요.",
+"Fair enough. Three nights.",
+"No, I don't think so.",
+"커피숍에 다시 가서 물어보세요. 누가 맡겨 뒀을 수도 있어요."
+],
+[
+"Good luck. I hope you find it!",
+"Thanks / for your help, / officer.",
+"도와주셔서 고마워요, 경관님.",
+"You too. Enjoy your stay!",
+"Welcome to the United States!",
+"행운을 빌어요. 꼭 찾으시길 바라요!"
+]
+])},
+ clothes:{name:'옷가게',en:'Clothing Store',desc:'옷가게에서 사이즈 묻고 입어 보기',img:'clothes.jpg',alt:'옷가게에서 스웨터를 든 점원에게 셔츠를 든 남자가 사이즈를 묻는 모습',
+  other:'m',me:'m2',tails:['tl','tr'],who:'점원',intro:['Hi there!','Hi!'],
+  done:['Great shopping! It looks perfect on you!','Thanks for shopping with us!','No worries. Come back anytime!'],myDone:'Thank you!',endTitle:'쇼핑 끝!',bestKey:'clothes-best10',
+  data:rows([
+[
+"Hi! Can I help you find anything?",
+"Yes. / Do you have / this shirt in a medium?",
+"네. 이 셔츠 미디엄 사이즈 있어요?",
+"Medium, please. To go.",
+"I think I lost my wallet.",
+"안녕하세요! 찾으시는 거 도와드릴까요?"
+],
+[
+"Let me check. What color are you looking for?",
+"Light blue, / like / this one.",
+"이것처럼 연한 파란색이요.",
+"It's a small brown leather wallet.",
+"For ten days.",
+"확인해 볼게요. 어떤 색 찾으세요?"
+],
+[
+"Here's a medium in light blue.",
+"Thanks. / Can I / try it on?",
+"고마워요. 입어 봐도 돼요?",
+"Like this?",
+"Is the tip included?",
+"여기 연한 파란색 미디엄이요."
+],
+[
+"Sure. The fitting room is over there.",
+"Great. / I'll be / right back.",
+"좋아요. 금방 올게요.",
+"Good idea. I'll go back to the coffee shop.",
+"See you at the meeting!",
+"그럼요. 탈의실은 저쪽이에요."
+],
+[
+"How does it fit?",
+"It's / a little tight. / Do you have a large?",
+"조금 끼네요. 라지 있어요?",
+"It's really good, thanks.",
+"No, I'm not.",
+"잘 맞으세요?"
+],
+[
+"Yes, here you go. Try this one.",
+"This one / fits / perfectly.",
+"이건 딱 맞아요.",
+"Like this? On the scanner?",
+"Three nights, please.",
+"네, 여기요. 이거 입어 보세요."
+],
+[
+"It looks great on you!",
+"Thanks. / How much / is it?",
+"고마워요. 얼마예요?",
+"Thanks. You're a lifesaver.",
+"Yes, I'm traveling alone.",
+"정말 잘 어울려요!"
+],
+[
+"It's 45 dollars, but it's 20 percent off today.",
+"Oh, nice! / That's / a good deal.",
+"오, 좋네요! 싸게 잘 사는 거네요.",
+"That's too bad.",
+"It's 555-0142.",
+"45달러인데 오늘 20퍼센트 할인이에요."
+],
+[
+"Would you like anything else?",
+"No, / that's all. / Thank you.",
+"아니요, 그거면 돼요. 고마워요.",
+"Yes, a salad, please.",
+"I'm here for sightseeing.",
+"더 필요하신 거 있으세요?"
+],
+[
+"Okay. Do you need a bag?",
+"No, thanks. / I have / my backpack.",
+"괜찮아요. 배낭이 있어요.",
+"Use Exit 5 at the station.",
+"It starts at 10, in Room B.",
+"네. 봉투 필요하세요?"
+],
+[
+"Here's your receipt. You can return it within 30 days.",
+"Good to know. / Thanks / a lot.",
+"알아 두면 좋겠네요. 정말 고마워요.",
+"No way! I won the lottery!",
+"Medium, please.",
+"여기 영수증이요. 30일 안에 반품하실 수 있어요."
+],
+[
+"Thanks for shopping with us!",
+"Thank you. / Have a good one!",
+"고마워요. 좋은 하루 보내세요!",
+"Welcome! What can I get you?",
+"Enjoy your stay!",
+"저희 매장을 이용해 주셔서 감사합니다!"
+]
+])},
+ mart:{name:'마트',en:'Supermarket',desc:'마트 계산대에서 계산하기',img:'mart.jpg',alt:'마트 계산대에서 계산원이 딸기를 찍으며 남자와 웃으며 이야기하는 모습',
+  other:'f',me:'m',tails:['tl','tr'],who:'계산원',intro:['Hi there!','Hi!'],
+  done:['Smooth checkout! Have a great day!','Have a great day!','No worries. Have a nice day!'],myDone:'Thank you!',endTitle:'계산 끝!',bestKey:'mart-best10',
+  data:rows([
+[
+"Hi! Did you find everything okay?",
+"Yes, / I did. / Thanks.",
+"네, 다 찾았어요. 고마워요.",
+"No, but it's near the subway station.",
+"Medium in light blue, please.",
+"안녕하세요! 찾으시는 건 다 찾으셨어요?"
+],
+[
+"Great. Do you have a rewards card?",
+"No, / I don't. / I'm just visiting.",
+"아니요, 없어요. 그냥 여행 중이에요.",
+"Yes. My credit card and my ID.",
+"It looks great on you!",
+"좋아요. 포인트 카드 있으세요?"
+],
+[
+"No problem. Would you like a bag?",
+"Yes, / please. / How much is it?",
+"네, 주세요. 얼마예요?",
+"That's a good deal.",
+"For ten days.",
+"괜찮아요. 봉투 드릴까요?"
+],
+[
+"It's 10 cents.",
+"Okay. / One bag, / please.",
+"네. 하나 주세요.",
+"It's a small brown leather wallet.",
+"See you there!",
+"10센트예요."
+],
+[
+"Oh, these strawberries are on sale today.",
+"Really? / How much / are they?",
+"정말요? 얼마예요?",
+"I'm sorry to hear that.",
+"Like this?",
+"오, 이 딸기 오늘 할인이에요."
+],
+[
+"Two for five dollars.",
+"Then / I'll take / another one.",
+"그럼 하나 더 살게요.",
+"Two for here, please.",
+"No, I'm not.",
+"두 개에 5달러예요."
+],
+[
+"Sure. Go ahead and grab one.",
+"Thanks. / I'll be / right back.",
+"고마워요. 금방 올게요.",
+"Thanks for shopping with us!",
+"It's 555-0142.",
+"그러세요. 가서 하나 가져오세요."
+],
+[
+"Your total is 18 dollars and 40 cents.",
+"Can I / pay / with my phone?",
+"휴대폰으로 계산해도 되나요?",
+"It's Minsu Kim. K-I-M.",
+"Round-trip, please.",
+"합계 18달러 40센트입니다."
+],
+[
+"Sure. Just tap it here.",
+"Okay. / Did it / go through?",
+"네. 결제됐나요?",
+"Gate 7. Got it.",
+"It's a little tight.",
+"그럼요. 여기에 대시면 돼요."
+],
+[
+"Yes, it did. Would you like your receipt?",
+"Yes, / please. / Thank you.",
+"네, 주세요. 고마워요.",
+"No. My passport is at the hotel.",
+"I'm here for sightseeing.",
+"네, 됐어요. 영수증 드릴까요?"
+],
+[
+"Here you go. Enjoy those strawberries!",
+"I will. / They look / delicious.",
+"그럴게요. 맛있어 보여요.",
+"Thanks for your help, officer.",
+"This one fits perfectly.",
+"여기 있어요. 딸기 맛있게 드세요!"
+],
+[
+"Have a great day!",
+"You too. / Bye!",
+"당신도요. 안녕히 계세요!",
+"Welcome to the United States!",
+"Got it. Anything else?",
+"좋은 하루 보내세요!"
+]
+])},
+ taxi:{name:'택시',en:'Taxi',desc:'호텔 앞에서 택시 타고 공항 가기',img:'taxi.jpg',alt:'호텔 앞 택시 승강장에서 트렁크를 연 기사와 여행 가방을 든 남자가 이야기하는 모습',
+  other:'m',me:'m2',tails:['tl','tr'],who:'기사',intro:['Taxi?','Yes, please!'],
+  done:['Great ride! Have a safe flight!','Have a safe flight!','No worries. Have a safe flight!'],myDone:'Thanks for the ride!',endTitle:'택시 타기 끝!',bestKey:'taxi-best10',
+  data:rows([
+[
+"Hi! Where are you headed?",
+"Hi. / Can you take me / to JFK Airport?",
+"안녕하세요. JFK 공항까지 가 주시겠어요?",
+"Yes, I did. Thanks.",
+"I'm here for sightseeing.",
+"안녕하세요! 어디 가세요?"
+],
+[
+"Sure. Let me put your bag in the trunk.",
+"Thank you. / It's / a little heavy.",
+"고마워요. 좀 무거워요.",
+"It looks great on you!",
+"Two for five dollars.",
+"그럼요. 가방은 트렁크에 넣어 드릴게요."
+],
+[
+"No problem. Which terminal?",
+"Terminal 4, / please.",
+"4터미널로 가 주세요.",
+"Gate 7. Got it.",
+"It starts at 10, in Room B.",
+"괜찮아요. 몇 터미널이세요?"
+],
+[
+"Got it. Hop in!",
+"How long / will it / take?",
+"얼마나 걸려요?",
+"Can I try it on?",
+"I'll keep the regular room.",
+"알겠어요. 타세요!"
+],
+[
+"About 40 minutes, if traffic is okay.",
+"Okay. / My flight / is at 3:30.",
+"네. 제 비행기는 3시 30분이에요.",
+"It's a little tight.",
+"Some cash and my ID.",
+"차가 안 막히면 40분쯤이요."
+],
+[
+"Don't worry. You'll get there in time.",
+"Great. / That's / a relief.",
+"좋아요. 다행이네요.",
+"That's too bad.",
+"I think I lost my wallet.",
+"걱정 마세요. 시간 안에 도착할 거예요."
+],
+[
+"Is the temperature okay for you?",
+"Could you / turn up the AC / a little?",
+"에어컨 좀 세게 해 주실 수 있어요?",
+"No, I don't have a fever.",
+"Medium, please.",
+"온도는 괜찮으세요?"
+],
+[
+"Sure. Is this your first time in New York?",
+"Yes. / It's a great city. / I love it.",
+"네. 멋진 도시예요. 정말 좋아요.",
+"No, I'm not.",
+"Yes, I'm traveling alone.",
+"그럼요. 뉴욕은 처음이세요?"
+],
+[
+"We're here. Terminal 4.",
+"How much / do I / owe you?",
+"얼마 드리면 돼요?",
+"Sure. I'll be right back.",
+"Like this?",
+"다 왔습니다. 4터미널이에요."
+],
+[
+"It's 70 dollars, including the tolls.",
+"Can I / pay / by card?",
+"카드로 내도 돼요?",
+"That's a good deal.",
+"No, it's not included.",
+"통행료 포함해서 70달러예요."
+],
+[
+"Of course. Just tap it on the screen.",
+"Okay. / I'll add / a tip, too.",
+"네. 팁도 같이 드릴게요.",
+"Here's my e-ticket.",
+"Did you find everything okay?",
+"물론이죠. 화면에 대시면 돼요."
+],
+[
+"Thank you! Have a safe flight!",
+"Thanks / for the ride! / Take care!",
+"태워 주셔서 고마워요! 조심히 가세요!",
+"Welcome to the United States!",
+"Enjoy those strawberries!",
+"고마워요! 안전한 비행 되세요!"
+]
+])}
+};
+let S=SCENES.cafe,DATA=S.data;
+function setScene(k){
+  S=SCENES[k];DATA=S.data;$('scene').dataset.place=k;$('photo').src=S.img;$('photo').alt=S.alt;
+  $('placeName').textContent='· '+S.name;
+  $('bubC').className='bub c '+S.tails[0];$('bubB').className='bub b '+S.tails[1];
+  $('line').textContent=S.intro[0];$('myLine').textContent=S.intro[1];
+}
+function renderPlaces(){let n=0;
+  $('places').innerHTML=Object.entries(SCENES).map(([k,s])=>{let b=0;try{b=+localStorage.getItem(s.bestKey)||0}catch(e){}
+    return '<button class="place" data-k="'+k+'" title="'+esc(s.desc)+'"><span class="no">'+(++n)+'</span><b>'+esc(s.name)+'</b><span class="enn">'+esc(s.en)+'</span>'+(b?'<small class="best">최고 '+b+'점</small>':'')+'</button>'}).join('');
+}
+
+const TIME=8000,$=id=>document.getElementById(id);
+let queue=[],idx=0,score=0,hits=0,shown=0,missed=[],t0=0,raf=0,locked=false,cur=null;
+
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function pop(id){const el=$(id);el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
+
+/* 말하기: Edge·Chrome에서 cancel 직후 speak가 묻히는 문제를 피하려고 잠깐 쉬었다 말하고,
+   고른 음성이 실패하면 기본 영어 음성으로 한 번 더 시도한다 */
+const keep=[];let startAt=0;
+function makeU(text,who,useVoice){
+  const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.95;
+  if(useVoice){if(!voices.length)loadVoices();const g=who==='b'?S.me:who==='c'?S.other:who;const sel=$(g==='f'?'voiceSelB':'voiceSel').value;let v=voices.find(v=>v.voiceURI===sel)||voices[0];
+    if(g==='m2'){const alt=voices.find(x=>x.voiceURI!==sel&&MALE.test(x.name)&&!FEMALE.test(x.name));if(alt)v=alt;else u.pitch=.8}
+    if(v){u.voice=v;u.lang=v.lang}}
+  keep.push(u);if(keep.length>20)keep.shift();
+  return u;
+}
+function speak(text,who,queue){
+  if(!$('voice').checked)return;
+  try{const s=window.speechSynthesis;if(!s)return;
+    const t=text.replace(/^\(.*?\)\s*/,'');
+    const u=makeU(t,who,true);
+    u.onerror=ev=>{if(ev.error!=='interrupted'&&ev.error!=='canceled'){try{s.speak(makeU(t,who,false))}catch(e){}}};
+    const go=()=>{try{s.resume();s.speak(u)}catch(e){}};
+    const now=Date.now();
+    if(!queue&&(s.speaking||s.pending)){s.cancel();startAt=now+150;setTimeout(go,150)}
+    else if(queue&&now<startAt)setTimeout(go,startAt-now+20);
+    else go();
+  }catch(e){}
+}
+/* 기기 음성 고르기: 자연스러운(Natural/Neural/Premium) 음성을 앞에, 장난감·옛날 음성은 뒤로 */
+let voices=[];
+const JOKE=/Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Grandma|Grandpa|Rocko|Shelley|Eddy|Flo|Reed|Sandy/i;
+function vScore(v){let s=0;const n=v.name;
+  if(/Natural|Neural|Online/i.test(n))s+=6;if(/Premium|Enhanced/i.test(n))s+=5;if(/Google US English/i.test(n))s+=5;
+  if(/Samantha|Ava|Allison|Susan|Zoe|Evan|Nathan|Aria|Jenny|Guy|Michelle/i.test(n))s+=3;
+  if(/^en[-_]US/i.test(v.lang))s+=3;else if(/^en[-_](GB|CA|AU)/i.test(v.lang))s+=1;
+  if(JOKE.test(n))s-=20;return s}
+const MALE=/Male|Guy|Andrew|Brian|Christopher|Eric|Roger|Steffan|Davis|Tony|Jason|Evan|Nathan|Aaron|Alex|Daniel|Tom|David|Mark|George|Ryan|Thomas|Oliver|James|Liam/i,FEMALE=/Female|Aria|Jenny|Michelle|Ana|Emma|Ava|Samantha|Zoe|Allison|Susan|Zira|Libby|Sonia|Jane|Nancy|Sara|Karen|Moira|Tessa|Serena|Kate|Hazel|Natasha|Clara|Ava/i;
+function loadVoices(){
+  try{const all=window.speechSynthesis?speechSynthesis.getVoices():[];
+    voices=all.filter(v=>/^en/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a));
+    if(!voices.length){const o='<option>기기 기본 음성 사용 중 (영어 음성 목록을 못 받았어요)</option>';$('voiceSel').innerHTML=o;$('voiceSelB').innerHTML=o;return}
+    const opts=voices.map(v=>'<option value="'+esc(v.voiceURI)+'">'+esc(v.name)+' ('+esc(v.lang)+')</option>').join('');
+    $('voiceSel').innerHTML=opts;$('voiceSelB').innerHTML=opts;
+    const m=voices.find(v=>MALE.test(v.name)&&!FEMALE.test(v.name)),f=voices.find(v=>FEMALE.test(v.name)&&!/Male/i.test(v.name));
+    $('voiceSel').value=(m||voices[0]).voiceURI;$('voiceSelB').value=(f||voices[1]||voices[0]).voiceURI;
+    let sc='',sb='';try{sc=localStorage.getItem('cafe-voice')||'';sb=localStorage.getItem('cafe-voice-b')||''}catch(e){}
+    if(sc&&voices.some(v=>v.voiceURI===sc))$('voiceSel').value=sc;
+    if(sb&&voices.some(v=>v.voiceURI===sb))$('voiceSelB').value=sb;
+  }catch(e){}
+}
+
+
+const pad=n=>String(n).padStart(3,'0');
+function stats(){$('ledMax').textContent=pad(queue.length*10)}
+function perfect(on){$('ledIn').hidden=on;$('ledPerf').hidden=!on}
+function result(){
+  const n=queue.length,r=hits/n,p=$('ledPerf');
+  const [txt,cls]=r===1?['PERFECT','']:r>=10/12?['GOOD','good']:['TRY AGAIN','try'];
+  p.innerHTML='<span class="pw">'+txt+'</span>'+(cls?'<span class="ps">'+hits+' OUT OF '+n+'</span>':'');p.className='perf'+(cls?' '+cls+' sub':'');perfect(true);
+}
+function led(){
+  const target=score;if(shown===target){$('ledNum').textContent=pad(shown);return}
+  const step=()=>{shown+=shown<target?1:-1;$('ledNum').textContent=pad(shown);if(shown!==target)setTimeout(step,35)};step();
+  const l=$('led');l.classList.remove('bump');void l.offsetWidth;l.classList.add('bump');
+}
+function plus(){const p=document.createElement('div');p.className='plus';p.textContent='+10';document.querySelector('.hud').appendChild(p);setTimeout(()=>p.remove(),1100)}
+
+function start(list){
+  queue=list;idx=0;score=0;hits=0;shown=0;missed=[];$('ledNum').textContent='000';perfect(false);
+  $('startBox').hidden=true;$('end').hidden=true;$('listen').hidden=false;
+  next();
+}
+
+function next(){
+  $('fbBox').innerHTML='';locked=false;
+  if(idx>=queue.length)return finish();
+  cur=queue[idx];stats();
+  $('line').textContent=cur.q;pop('bubC');
+  const mb=$('bubB');mb.classList.remove('ok','no');$('lineKo').hidden=true;$('myKo').hidden=true;$('myLine').innerHTML='<span class="dots">. . .</span>';
+  const opts=shuffle([{t:cur.a,ok:true},{t:cur.w[0]},{t:cur.w[1]}]);
+  $('choices').innerHTML=opts.map((o,k)=>'<button class="ch en" data-ok="'+(o.ok?1:0)+'"><span class="k">'+(k+1)+'</span><span>'+esc(o.t)+'</span></button>').join('');
+  speak(cur.q,'c');
+  t0=performance.now();cancelAnimationFrame(raf);tick();
+}
+
+function tick(){
+  const left=Math.max(0,1-(performance.now()-t0)/TIME);
+  $('bar').style.transform='scaleX('+left+')';$('timer').classList.toggle('low',left<.3);
+  if(left<=0)return answer(null);
+  raf=requestAnimationFrame(tick);
+}
+
+function answer(btn){
+  if(locked)return;locked=true;cancelAnimationFrame(raf);
+  const ok=!!btn&&btn.dataset.ok==='1',used=performance.now()-t0;
+  for(const b of $('choices').children){b.disabled=true;if(b.dataset.ok==='1')b.classList.add('right')}
+  if(btn&&!ok)btn.classList.add('wrong');
+  $('myLine').textContent=btn?btn.lastElementChild.textContent:'음... 저기...';$('bubB').classList.add(ok?'ok':'no');pop('bubB');
+  let title;
+  if(ok){hits++;score+=10;led();plus();title=['좋아요!','완벽해요!','바로 그거예요!',jo(S.who,'이','가')+' 웃어요!'][Math.floor(Math.random()*4)]+' +10'}
+  else{missed.push(cur);title=btn?'아쉬워요. 정답은 이거예요':'시간이 다 됐어요. 정답은 이거예요'}
+  stats();
+  if(ok)speak(cur.a,'b');
+  else{speak(btn?['Oops, not quite.','Hmm, that doesn\'t fit here.','Oops! Not this time.'][Math.floor(Math.random()*3)]:'Oops, time\'s up!','b');speak('You could say: '+cur.a,'b',true)}
+  const last=idx===queue.length-1;
+  if(last)setTimeout(result,700);
+  $('fbBox').innerHTML='<div class="fb'+(ok?'':' bad')+'"><h3>'+esc(title)+'</h3><p class="ans">'+esc(cur.a)+'</p><p class="ko">'+esc(cur.ko)+'</p></div>'+
+   '<button class="big" id="nextBtn">'+(last?'마무리':'다음')+'</button>';
+  $('nextBtn').addEventListener('click',()=>{idx++;next()});
+  $('nextBtn').focus({preventScroll:true});
+}
+
+function finish(){
+  $('choices').innerHTML='';$('listen').hidden=true;$('lineKo').hidden=true;$('myKo').hidden=true;
+  const right=queue.length-missed.length,pct=right/queue.length;
+  $('line').textContent=S.done[pct===1?0:pct>=.7?1:2];$('bubB').classList.remove('ok','no');$('myLine').textContent=S.myDone;
+  let best=0;try{best=+localStorage.getItem(S.bestKey)||0;if(score>best&&queue.length===DATA.length){localStorage.setItem(S.bestKey,score);best=score}}catch(e){}
+  const msg=pct===1?jo(S.who,'과','와')+'의 대화를 완벽하게 해냈어요.':pct>=.7?jo(S.who,'이','가')+' 만족하고 돌아갔어요. 틀린 것만 한 번 더 해 볼까요?':'처음엔 다 그래요. 틀린 대화를 다시 해 보면 훨씬 쉬워집니다.';
+  const e=$('end');e.hidden=false;
+  e.innerHTML='<h2>'+esc(S.endTitle)+'</h2><div class="score">'+score+'점</div><p>'+right+'/'+queue.length+'개 성공 · '+esc(msg)+'</p>'+
+   (missed.length?'<p class="small" style="margin:12px 0 0">다시 볼 대화</p><ul class="miss">'+missed.map(m=>'<li><div class="q en">'+esc(S.who)+': '+esc(m.q)+'</div><div class="en"><b>'+esc(m.a)+'</b></div><div class="small">'+esc(m.ko)+'</div></li>').join('')+'</ul>':'')+
+   '<div class="row">'+(missed.length?'<button class="big" id="again2">틀린 대화만 다시</button>':'')+'<button class="big'+(missed.length?' ghost':'')+'" id="again">처음부터 다시</button><button class="big ghost" id="pickBtn">다른 장소 고르기</button></div>'+
+   (best?'<p class="small">최고 점수(12개 전체): '+best+'점</p>':'');
+  $('again').addEventListener('click',()=>start(DATA.slice()));
+  $('pickBtn').addEventListener('click',()=>{e.hidden=true;renderPlaces();$('startBox').hidden=false;$('startBox').scrollIntoView({behavior:'smooth'})});
+  if(missed.length){const m=missed.slice();$('again2').addEventListener('click',()=>start(shuffle(m)))}
+  e.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+renderPlaces();
+$('places').addEventListener('click',ev=>{const b=ev.target.closest('.place');if(!b)return;setScene(b.dataset.k);start(DATA.slice());document.getElementById('scene').scrollIntoView({behavior:'smooth',block:'start'})});
+$('listen').addEventListener('click',()=>{if(!cur)return;
+  $('lineKo').textContent=cur.qko;$('lineKo').hidden=false;
+  if(locked){$('myLine').textContent=cur.a;$('myKo').textContent=cur.ko;$('myKo').hidden=false;$('bubB').classList.remove('no');$('bubB').classList.add('ok')}
+  speakAlways(cur.q,'c');if(locked)speakAlways(cur.a,'b',true)});
+$('choices').addEventListener('click',e=>{const b=e.target.closest('.ch');if(b)answer(b)});
+document.addEventListener('keydown',e=>{
+  if(['1','2','3'].includes(e.key)&&!locked&&cur&&$('choices').children.length){const b=$('choices').children[+e.key-1];if(b)answer(b)}
+});
+try{if(window.speechSynthesis){loadVoices();speechSynthesis.addEventListener('voiceschanged',loadVoices);let n=0;const poll=setInterval(()=>{if(voices.length||++n>20)return clearInterval(poll);loadVoices()},300)}}catch(e){}
+$('voiceSel').addEventListener('change',()=>{try{localStorage.setItem('cafe-voice',$('voiceSel').value)}catch(e){}speakAlways('Hi, can I get an iced Americano?','m')});
+$('voiceSelB').addEventListener('change',()=>{try{localStorage.setItem('cafe-voice-b',$('voiceSelB').value)}catch(e){}speakAlways('Sure. What size would you like?','f')});
+$('testVoice').addEventListener('click',()=>{speakAlways('Hi, can I get an iced Americano?','m');speakAlways('Sure. What size would you like?','f',true)});
+function speakAlways(t,who,q){const was=$('voice').checked;$('voice').checked=true;speak(t,who,q);$('voice').checked=was}
+}
+</script>
+</body>
+</html>
