@@ -1176,7 +1176,9 @@ function makeU(text,who,useVoice){
   const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.95;
   if(useVoice){if(!voices.length)loadVoices();const g=who==='b'?S.me:who==='c'?S.other:who;const sel=$(g==='f'?'voiceSelB':'voiceSel').value;let v=voices.find(v=>v.voiceURI===sel)||voices[0];
     if(g==='m2'){const alt=voices.find(x=>x.voiceURI!==sel&&MALE.test(x.name)&&!FEMALE.test(x.name));if(alt)v=alt;else u.pitch=.8}
-    if(v){u.voice=v;u.lang=v.lang}}
+    if(v){u.voice=v;u.lang=v.lang}
+    /* 휴대폰처럼 목소리에 성별 정보가 없으면, 역할에 맞게 목소리 톤을 바꿔 남녀를 구별한다 */
+    if(v&&!MALE.test(v.name)&&!FEMALE.test(v.name)){u.pitch=g==='m'?.6:g==='m2'?.85:1.15;u.rate=g==='f'?.95:.92}}
   keep.push(u);if(keep.length>20)keep.shift();
   return u;
 }
@@ -1199,7 +1201,7 @@ const JOKE=/Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Org
 function vScore(v){let s=0;const n=v.name;
   if(/Natural|Neural|Online/i.test(n))s+=6;if(/Premium|Enhanced/i.test(n))s+=5;if(/Google US English/i.test(n))s+=5;
   if(/Samantha|Ava|Allison|Susan|Zoe|Evan|Nathan|Aria|Jenny|Guy|Michelle/i.test(n))s+=3;
-  if(/^en[-_]US/i.test(v.lang))s+=3;else if(/^en[-_](GB|CA|AU)/i.test(v.lang))s+=1;
+  if(/^en[-_]US/i.test(v.lang))s+=3;else if(/^en[-_]GB/i.test(v.lang))s+=2;else if(/^en[-_](CA|AU)/i.test(v.lang))s+=1;
   if(JOKE.test(n))s-=20;return s}
 const MALE=/Male|Guy|Andrew|Brian|Christopher|Eric|Roger|Steffan|Davis|Tony|Jason|Evan|Nathan|Aaron|Alex|Daniel|Tom|David|Mark|George|Ryan|Thomas|Oliver|James|Liam/i,FEMALE=/Female|Aria|Jenny|Michelle|Ana|Emma|Ava|Samantha|Zoe|Allison|Susan|Zira|Libby|Sonia|Jane|Nancy|Sara|Karen|Moira|Tessa|Serena|Kate|Hazel|Natasha|Clara|Ava/i;
 function loadVoices(){
