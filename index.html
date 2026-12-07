@@ -140,6 +140,8 @@ label.tg input{width:20px;height:20px;accent-color:var(--accent)}
 .pick{font:400 24px/1.2 Jua,sans-serif;margin:0 0 10px}
 .warn{margin:10px 0 4px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--bad) 12%,var(--paper));border:2px solid var(--bad);font-size:15px}
 .warn[hidden]{display:none}
+.wbtn{margin-top:0;font-size:18px;min-height:48px;text-decoration:none}
+.warn .ghost{background:var(--paper)}
 .places{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
 .place{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;min-height:72px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--paper);position:relative}
 .place:hover{border-color:var(--accent);transform:translateY(-1px)}
@@ -164,7 +166,9 @@ label.tg input{width:20px;height:20px;accent-color:var(--accent)}
       <select id="voiceSelB" class="sel"></select>
       <button class="ghost tbtn" id="testVoice">들어 보기</button>
     </div>
-    <p class="warn" id="voiceWarn" hidden>이 화면(앱 안의 브라우저)에서는 영어 음성이 나오지 않아요. 오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 누르거나, <b>Chrome</b> 또는 <b>삼성 인터넷</b>에 주소를 직접 넣어 열어 주세요. 게임은 소리 없이도 할 수 있어요.</p>
+    <div class="warn" id="voiceWarn" hidden><p style="margin:0">이 화면(앱 안의 브라우저)에서는 영어 음성이 나오지 않아요. 아래 버튼을 눌러 <b>Chrome</b>으로 열어 주세요. 게임은 소리 없이도 할 수 있어요.</p>
+      <div class="row" style="margin-top:10px"><a class="big wbtn" id="openChrome" href="#" rel="noopener">Chrome으로 열기</a><button class="big ghost wbtn" id="copyUrl">주소 복사</button></div>
+      <p class="small" id="copyMsg" style="margin:8px 0 0">버튼이 안 되면 '주소 복사'를 누른 뒤 Chrome 주소창에 붙여 넣으세요.</p></div>
     <p class="small" style="margin:4px 0 0">목소리는 쓰시는 기기에 깔린 음성 중에서 고릅니다. 가장 자연스러운 것을 먼저 골라 두었지만, 마음에 안 들면 바꿔 보세요.</p>
   </div>
   <div class="choices" id="choices"></div>
@@ -1306,7 +1310,19 @@ $('choices').addEventListener('click',e=>{const b=e.target.closest('.ch');if(b)a
 document.addEventListener('keydown',e=>{
   if(['1','2','3'].includes(e.key)&&!locked&&cur&&$('choices').children.length){const b=$('choices').children[+e.key-1];if(b)answer(b)}
 });
-try{if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){$('voiceWarn').hidden=false;const o='<option>이 브라우저는 음성을 지원하지 않아요</option>';$('voiceSel').innerHTML=o;$('voiceSelB').innerHTML=o}
+function setupOpen(){
+  const url=location.href.split('#')[0],ua=navigator.userAgent,a=$('openChrome');
+  if(/KAKAOTALK/i.test(ua))a.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url);
+  else if(/Android/i.test(ua))a.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+  else if(/iPhone|iPad|iPod/i.test(ua))a.href=url.replace(/^https:\/\//,'googlechromes://').replace(/^http:\/\//,'googlechrome://');
+  else a.href=url;
+  $('copyUrl').addEventListener('click',()=>{
+    const done=()=>{$('copyMsg').textContent='주소를 복사했어요. Chrome을 열고 주소창을 길게 눌러 붙여 넣으세요.'};
+    const old=()=>{try{const t=document.createElement('textarea');t.value=url;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();done()}catch(e){$('copyMsg').textContent='복사가 안 되면 이 주소를 직접 입력하세요: '+url}};
+    try{navigator.clipboard.writeText(url).then(done,old)}catch(e){old()}
+  });
+}
+try{if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){$('voiceWarn').hidden=false;setupOpen();const o='<option>이 브라우저는 음성을 지원하지 않아요</option>';$('voiceSel').innerHTML=o;$('voiceSelB').innerHTML=o}
 else{loadVoices();speechSynthesis.addEventListener('voiceschanged',loadVoices);let n=0;const poll=setInterval(()=>{if(voices.length||++n>20)return clearInterval(poll);loadVoices()},300)}}catch(e){}
 $('voiceSel').addEventListener('change',()=>{try{localStorage.setItem('cafe-voice',$('voiceSel').value)}catch(e){}speakAlways('Hi, can I get an iced Americano?','m')});
 $('voiceSelB').addEventListener('change',()=>{try{localStorage.setItem('cafe-voice-b',$('voiceSelB').value)}catch(e){}speakAlways('Sure. What size would you like?','f')});
